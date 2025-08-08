@@ -20,6 +20,8 @@ public:
 
     std::unordered_map<ItemKey, double> itemUsageScores(double memory_decay) const;
 
+    std::unordered_map<ItemKey, double> getFrecency(double decay) const;
+
     void addActivation(const QString &query,
                        const QString &extension,
                        const QString &item,

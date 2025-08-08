@@ -1,6 +1,7 @@
 // Copyright (c) 2022-2025 Manuel Schneider
 
 #include "fallbacksmodel.h"
+#include "app.h"
 #include "queryengine.h"
 #include "queryhandlermodel.h"
 #include "querywidget.h"
@@ -15,13 +16,20 @@ QueryWidget::QueryWidget(QueryEngine &query_engine) : query_engine_(query_engine
 
     ui.slider_decay->setValue((int)(usage_scoring.memory_decay * 100));
 
-    connect(ui.slider_decay, &QSlider::sliderReleased, this,
-            [this]{ query_engine_.setMemoryDecay((double)ui.slider_decay->value()/100.0); });
+    connect(ui.slider_decay, &QSlider::sliderReleased,
+            this, [this]
+            {
+                query_engine_.setMemoryDecay((double)ui.slider_decay->value()/100.0);
+                if (auto *f = App::instance()->frontend();
+                    f->isVisible())
+                    f->setInput(f->input());  // trigger query rerun
+            });
 
     ui.checkBox_prioritizePerfectMatch->setChecked(usage_scoring.prioritize_perfect_match);
 
-    connect(ui.checkBox_prioritizePerfectMatch, &QCheckBox::toggled, this,
-            [this](bool val){ query_engine_.setPrioritizePerfectMatch(val); });
+    connect(ui.checkBox_prioritizePerfectMatch, &QCheckBox::toggled,
+            this, [this](bool val)
+            { query_engine_.setPrioritizePerfectMatch(val); });
 
     ui.tableView_queryHandlers->setModel(new QueryHandlerModel(query_engine_, this)); // Takes ownership
     ui.tableView_fallbackOrder->setModel(fallbacks_model_ = new FallbacksModel(query_engine_, this)); // Takes ownership

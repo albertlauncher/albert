@@ -14,6 +14,13 @@ using namespace std;
 static const char* db_conn_name = "usagehistory";
 static const char* db_file_name = "albert.db";
 
+struct Activation {
+    QString query;
+    QString extension_id;
+    QString item_id;
+    QString action_id;
+};
+
 UsageDatabase &UsageDatabase::instance()
 {
     static UsageDatabase usage_database;
@@ -84,18 +91,12 @@ void UsageDatabase::addActivation(const QString &q, const QString &e, const QStr
 
 std::unordered_map<ItemKey, double> UsageDatabase::itemUsageScores(double memory_decay) const
 {
+    // return getFrecency(memory_decay); // debug hook
+
     DEBG << "Fetching usage scores…";
 
-    struct Activation
-    {
-        QString query;
-        QString extension_id;
-        QString item_id;
-        QString action_id;
-    };
-    vector<Activation> activations;
-
     // Get activations
+    vector<Activation> activations;
     QSqlQuery sql(QSqlDatabase::database(db_conn_name));
     sql.exec("SELECT query, extension_id, item_id, action_id FROM activation WHERE item_id<>''");
     if (!sql.isActive())
@@ -135,6 +136,65 @@ std::unordered_map<ItemKey, double> UsageDatabase::itemUsageScores(double memory
     }
 
     return usage_scores;
+}
+
+unordered_map<ItemKey, double> UsageDatabase::getFrecency(double decay) const
+{
+    DEBG << "Fetching usage scores…";
+
+
+    // Get activations
+
+    vector<Activation> activations;
+    QSqlQuery sql(QSqlDatabase::database(db_conn_name));
+    sql.exec("SELECT query, extension_id, item_id, action_id FROM activation WHERE item_id<>''");
+    if (!sql.isActive())
+        qFatal("SQL ERROR: %s %s", qPrintable(sql.executedQuery()), qPrintable(sql.lastError().text()));
+    while (sql.next())
+        activations.emplace_back(sql.value(0).toString(),
+                                 sql.value(1).toString(),
+                                 sql.value(2).toString()
+                                 // sql.value(3).toString()
+                                 );
+
+
+    // Compute frecency
+
+    unordered_map<ItemKey, long double> usage_scores;
+    for (int i = 0, k = (int)activations.size(); i < (int)activations.size(); ++i, --k)
+    {
+        auto activation = activations[i];
+        long double weight = pow((long double)decay, k);
+
+        // DEBG << "Activation #" << activations.size() - i << " of " << activations.size()
+        //      << "  sizeof(long double)·  is NULL " << sizeof(long double)
+        //      << "  ·  is NULL " << (weight == (long double)0.0)
+        //      << "  ·  with weight w" << (double)weight
+        //      << "  ·  for item " << activation.item_id
+        //      << "  ·  in extension " << activation.extension_id
+        //      << "  ·   " << activation.query;
+
+        if (const auto &[it, success] = usage_scores.emplace(
+                std::piecewise_construct,
+                std::forward_as_tuple(activation.extension_id, activation.item_id),
+                std::forward_as_tuple(weight));
+            !success)
+            it->second += weight;
+    }
+
+
+    // vector<tuple<double, ItemKey>> scores;
+    // for (auto &[key, score] : usage_scores)
+    //     scores.emplace_back(score, key);
+    // ranges::sort(scores, less(), static_cast<const double&(*)(const tuple<double, ItemKey>&)>(get));
+    // int i = 0;
+    // for (auto &[score, key] : scores)
+    //     CRIT << scores.size() - ++i << score  << key.extension_id  << key.item_id;
+    // CRIT << "decay" << decay ;
+
+    std::unordered_map<ItemKey, double>  l;
+
+    return l;
 }
 
 void UsageDatabase::clearActivations() const
