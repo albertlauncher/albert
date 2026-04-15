@@ -64,7 +64,7 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
             ctx.handling_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
 
             t = system_clock::now();
-            q->usageScoring().modifyMatchScores(ctx.handler->id(), ctx.rank_items);
+            q->usageScoring().applied(ctx.handler->id(), ::move(ctx.rank_items));
             ctx.scoring_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
         }
         catch (const exception &e) {
