@@ -33,22 +33,23 @@ struct ExecutionContext
 class GlobalQueryExecution::Private
 {
 public:
-    Private(GlobalQueryExecution *, vector<albert::GlobalQueryHandler *>);
+    Private(GlobalQueryExecution*, QueryContext, vector<GlobalQueryHandler*>);
 
     void addResultChunk();
 
     GlobalQueryExecution *q;
+    QueryContext context;
     vector<ExecutionContext> execution_contexts;
-    bool active;
     QFutureWatcher<void> future_watcher;
     vector<GlobalQueryResult> unordered_results;
 };
 
-GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
+GlobalQueryExecution::Private::Private(GlobalQueryExecution *e,
+                                       QueryContext c,
                                        vector<GlobalQueryHandler*> h) :
-    q(execution),
-    execution_contexts(h.size()),
-    active(true)
+    q(e),
+    context(c),
+    execution_contexts(h.size())
 {
     for (auto i = 0u; i < h.size(); ++i)
         execution_contexts[i].handler = h[i];
@@ -56,16 +57,17 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
     auto future = QtConcurrent::map(execution_contexts, [this](ExecutionContext &ctx) {
         try {
             auto t = system_clock::now();
-            if (q->context.query().isEmpty()) // important redirection
+            if (context.query().isEmpty())
                 for (auto &item : ctx.handler->handleEmptyQuery()) // order ???
                     ctx.rank_items.emplace_back(::move(item), 0);
             else
-                ctx.rank_items = ctx.handler->rankItems(q->context);
+                ctx.rank_items = ctx.handler->rankItems(context);
             ctx.handling_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
 
             t = system_clock::now();
-            q->context.usageScoring().applied(ctx.handler->id(), ::move(ctx.rank_items));
+            context.usageScoring().applied(ctx.handler->id(), ::move(ctx.rank_items));
             ctx.scoring_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
+
         }
         catch (const exception &e) {
             WARN << u"GlobalQueryHandler '%1' threw exception:\n"_s.arg(ctx.handler->id()) << e.what();
@@ -78,10 +80,10 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
     QObject::connect(&future_watcher, &QFutureWatcher<void>::finished,
                      q, [this, tp=system_clock::now()]
     {
-        if (q->context.isValid())
+        if (context)
         {
             static const auto header = color::blue + u"╭ Handling╷  Scoring╷ Count╷ Query #%1 '%2'"_s + color::reset;
-            DEBG << header.arg(q->id).arg(q->context.query());
+            DEBG << header.arg(context.id()).arg(context.query());
 
             static const auto body = color::blue + u"│%1 ms│%2 ms│%3│ %4"_s + color::reset;
             for (const auto &ctx : execution_contexts)
@@ -109,7 +111,7 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
             addResultChunk();
         }
 
-        emit q->activeChanged(active = false);
+        emit q->fetchFinished();
     });
 
     future_watcher.setFuture(future);
@@ -146,8 +148,7 @@ void GlobalQueryExecution::Private::addResultChunk()
 // -------------------------------------------------------------------------------------------------
 
 GlobalQueryExecution::GlobalQueryExecution(QueryContext c, vector<GlobalQueryHandler *> h) :
-    QueryExecution(c),
-    d(make_unique<Private>(this, ::move(h)))
+    d(make_unique<Private>(this, c, ::move(h)))
 {}
 
 GlobalQueryExecution::~GlobalQueryExecution()
@@ -156,7 +157,7 @@ GlobalQueryExecution::~GlobalQueryExecution()
 
     if (!d->future_watcher.isFinished())
     {
-        DEBG << QString("Busy wait on query: #%1").arg(context.id());
+        DEBG << QString("Busy wait on query: #%1").arg(d->context.id());
         d->future_watcher.waitForFinished();
     }
 }
@@ -169,15 +170,8 @@ void GlobalQueryExecution::cancel()
 
 void GlobalQueryExecution::fetchMore()
 {
-    if (!isActive() && canFetchMore())
-    {
-        emit activeChanged(d->active = true);
-        d->addResultChunk();
-        emit activeChanged(d->active = false);
-    }
+    d->addResultChunk();
+    emit fetchFinished();
 }
 
 bool GlobalQueryExecution::canFetchMore() const { return !d->unordered_results.empty(); }
-
-bool GlobalQueryExecution::isActive() const { return d->active; }
-
