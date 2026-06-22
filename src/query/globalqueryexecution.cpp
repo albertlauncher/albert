@@ -60,11 +60,11 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
                 for (auto &item : ctx.handler->handleEmptyQuery()) // order ???
                     ctx.rank_items.emplace_back(::move(item), 0);
             else
-                ctx.rank_items = ctx.handler->rankItems(*q);
+                ctx.rank_items = ctx.handler->rankItems(q->context);
             ctx.handling_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
 
             t = system_clock::now();
-            q->usageScoring().applied(ctx.handler->id(), ::move(ctx.rank_items));
+            q->context.usageScoring().applied(ctx.handler->id(), ::move(ctx.rank_items));
             ctx.scoring_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
         }
         catch (const exception &e) {
@@ -78,7 +78,7 @@ GlobalQueryExecution::Private::Private(GlobalQueryExecution *execution,
     QObject::connect(&future_watcher, &QFutureWatcher<void>::finished,
                      q, [this, tp=system_clock::now()]
     {
-        if (q->isValid())
+        if (q->context.isValid())
         {
             static const auto header = color::blue + u"╭ Handling╷  Scoring╷ Count╷ Query #%1 '%2'"_s + color::reset;
             DEBG << header.arg(q->id).arg(q->context.query());
@@ -145,9 +145,9 @@ void GlobalQueryExecution::Private::addResultChunk()
 
 // -------------------------------------------------------------------------------------------------
 
-GlobalQueryExecution::GlobalQueryExecution(QueryContext &c, vector<GlobalQueryHandler*> h)
-    : QueryExecution(c)
-    , d(make_unique<Private>(this, ::move(h)))
+GlobalQueryExecution::GlobalQueryExecution(QueryContext c, vector<GlobalQueryHandler *> h) :
+    QueryExecution(c),
+    d(make_unique<Private>(this, ::move(h)))
 {}
 
 GlobalQueryExecution::~GlobalQueryExecution()
@@ -156,22 +156,10 @@ GlobalQueryExecution::~GlobalQueryExecution()
 
     if (!d->future_watcher.isFinished())
     {
-        DEBG << QString("Busy wait on query: #%1").arg(id);
+        DEBG << QString("Busy wait on query: #%1").arg(context.id());
         d->future_watcher.waitForFinished();
     }
 }
-
-bool GlobalQueryExecution::isValid() const { return context.isValid(); }
-
-const QueryHandler &GlobalQueryExecution::handler() const { return context.handler(); }
-
-QString GlobalQueryExecution::query() const
-{ return context.query() == "*" ? QString() : context.query(); }
-
-QString GlobalQueryExecution::trigger() const { return context.trigger(); }
-
-const albert::UsageScoring &GlobalQueryExecution::usageScoring() const
-{ return context.usageScoring(); }
 
 void GlobalQueryExecution::cancel()
 {
