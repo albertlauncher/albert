@@ -57,20 +57,25 @@ public:
 
     QCoro::Task<> fetchMoreTask()
     {
-        struct ScopedActivation {
-            AsyncExecution &exec;
-            ScopedActivation(AsyncExecution &e) : exec(e)
-            { emit exec.activeChanged(exec.active = true); }
-            ~ScopedActivation()
-            { emit exec.activeChanged(exec.active = false); }
-        } scoped_activation(*this);
-
         try {
+            {
+                // The order of execution is important here! A query beeing active prevents fetches
+                // from beeing executed. The item view may call fetchMore directly upon the
+                // resultsAdded signal. To prevent this make sure to set active to false before
+                // results are added.
+                struct ScopedActivation {
+                    AsyncExecution &exec;
+                    ScopedActivation(AsyncExecution &e) : exec(e)
+                    { emit exec.activeChanged(exec.active = true); }
+                    ~ScopedActivation()
+                    { emit exec.activeChanged(exec.active = false); }
+                } sa(*this);
 
-            if (iterator)
-                co_await ++(*iterator);
-            else
-                iterator = co_await generator->begin();
+                if (iterator)
+                    co_await ++(*iterator);
+                else
+                    iterator = co_await generator->begin();
+            }
 
             if (*iterator != generator->end())
                 results.add(::move(**iterator));

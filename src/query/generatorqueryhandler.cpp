@@ -93,6 +93,11 @@ public:
 
     void onFetchFinished()
     {
+        // The order of execution is important here! A query beeing active prevents fetches from
+        // beeing executed. The item view may call fetchMore directly upon the resultsAdded signal.
+        // To prevent this make sure to set active to false before results are added.
+        emit activeChanged(active = false);
+
         if (context.isValid())
             try {
                 try {
@@ -113,7 +118,6 @@ public:
                 WARN << u"GeneratorQueryHandler threw unknown exception."_s;
             }
 
-        emit activeChanged(active = false);
     }
 };
 
