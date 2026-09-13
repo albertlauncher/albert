@@ -445,13 +445,31 @@ void OAuth2::Private::handleAccessTokenResponse(QNetworkReply *reply)
 
     error = QString("Access token request failed: %1").arg(error);
 
+    const auto state_before = q->state();
 
+    // Only revoke the grant on permanent authorization errors (HTTP 400/401,
+    // e.g. an invalid or revoked grant). Transient failures (network problems,
+    // timeouts, HTTP 5xx) have to keep the current grant so a later attempt
+    // can succeed. Otherwise a single glitch would clear the persisted grant,
+    // requiring a new authorization after every reboot.
+    if (reply->error() == QNetworkReply::ProtocolInvalidOperationError     // HTTP 400
+        || reply->error() == QNetworkReply::AuthenticationRequiredError)   // HTTP 401
+    {
+        access_token.clear();
+        refresh_token.clear();
+        token_expiration = {};
+        token_refresh_timer.stop();
+        emit q->tokensChanged();
+    }
+    else if (!refresh_token.isEmpty())
+    {
+        // Transient failure with a valid grant: retry refreshing shortly after.
+        token_refresh_timer.start(60'000);
+    }
 
-    access_token.clear();
-    refresh_token.clear();
-    token_expiration = {};
-    emit q->tokensChanged();
-    emit q->stateChanged(NotAuthorized);
+    const auto state_after = q->state();
+    if (state_after != state_before || !error.isEmpty())
+        emit q->stateChanged(state_after);
 }
 
 void OAuth2::Private::refreshAccessToken()
