@@ -2,6 +2,5 @@
 /CMakeLists.txt.user*
 /build*
 /documentation
-justfile
 /.qtcreator
 

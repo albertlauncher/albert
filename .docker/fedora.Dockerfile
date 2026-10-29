@@ -5,6 +5,7 @@ RUN yum install -y \
     ccache \
     cmake \
     gcc-c++ \
+    just \
     libarchive-devel \
     libqalculate-devel \
     pkgconfig \

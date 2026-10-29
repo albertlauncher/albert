@@ -6,6 +6,7 @@ RUN echo 'DisableSandboxSyscalls' >> /etc/pacman.conf \
     ccache \
     cmake \
     gcc \
+    just \
     libarchive \
     libqalculate \
     libxml2 \

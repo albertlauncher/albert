@@ -7,6 +7,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     ccache \
     cmake \
     g++ \
+    just \
     libarchive-dev \
     libgl1-mesa-dev \
     libglvnd-dev \
