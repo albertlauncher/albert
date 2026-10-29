@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2022-2025 Manuel Schneider
 
 #include "themeicon.h"
-#if defined(Q_OS_UNIX) && !defined(Q_OS_MAC)
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
 #include "iconlookup.h"
 #endif
 using namespace Qt::StringLiterals;
