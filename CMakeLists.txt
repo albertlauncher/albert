@@ -272,7 +272,8 @@ add_library(${TARGET_LIB} SHARED
     resources/resources.qrc
 )
 
-add_library("${PROJECT_NAME}::${TARGET_LIB}" ALIAS ${TARGET_LIB})
+add_library("Albert::Core" ALIAS ${TARGET_LIB})
+set_target_properties(${TARGET_LIB} PROPERTIES EXPORT_NAME Core)
 
 include(GNUInstallDirs)
 include(GenerateExportHeader)
@@ -460,11 +461,11 @@ add_custom_target(global_lupdate DEPENDS update_translations)
 
 include(CMakePackageConfigHelpers)
 
-set(LIB_EXPORT_NAME "${PROJECT_NAME}-targets")
+set(LIB_EXPORT_NAME "AlbertTargets")
 set(LIB_TARGETS_FILE "${LIB_EXPORT_NAME}.cmake")
-set(LIB_CONFIG_FILE "${PROJECT_NAME}-config.cmake")
-set(LIB_VERSION_FILE "${PROJECT_NAME}-config-version.cmake")
-set(LIB_MACROS_FILE "${PROJECT_NAME}-macros.cmake")
+set(LIB_CONFIG_FILE "AlbertConfig.cmake")
+set(LIB_VERSION_FILE "AlbertConfigVersion.cmake")
+set(LIB_MACROS_FILE "AlbertMacros.cmake")
 set(LIB_FIND_ALBERT_FILE "FindAlbert.cmake")
 set(LIB_CMAKE_MODULE_DIR "${PROJECT_SOURCE_DIR}/cmake")
 set(INSTALL_CONFIGDIR "${CMAKE_INSTALL_LIBDIR}/cmake/Albert")
@@ -485,7 +486,7 @@ install(
 # By default the generated file will be called <export-name>.cmake
 install(
     EXPORT ${LIB_EXPORT_NAME} # association from above
-    NAMESPACE ${PROJECT_NAME}::
+    NAMESPACE Albert::
     DESTINATION ${INSTALL_CONFIGDIR}
 )
 
@@ -494,7 +495,7 @@ install(
 # Seems like a shorthand for export(TARGETS)
 export(
    EXPORT ${LIB_EXPORT_NAME} # association from above
-   NAMESPACE ${PROJECT_NAME}::
+   NAMESPACE Albert::
    FILE "${PROJECT_BINARY_DIR}/${LIB_TARGETS_FILE}"
 )
 
@@ -687,8 +688,8 @@ if (APPLE)
     set(CPACK_STRIP_FILES TRUE)
     set(CPACK_MONOLITHIC_INSTALL TRUE)
 
-    configure_file("cmake/bundle-macos.cmake.in" "${PROJECT_BINARY_DIR}/bundle-macos.cmake" @ONLY)
-    install(SCRIPT "${PROJECT_BINARY_DIR}/bundle-macos.cmake")
+    configure_file("cmake/BundleMacos.cmake.in" "${PROJECT_BINARY_DIR}/BundleMacos.cmake" @ONLY)
+    install(SCRIPT "${PROJECT_BINARY_DIR}/BundleMacos.cmake")
 
     include(CPack)
 endif()

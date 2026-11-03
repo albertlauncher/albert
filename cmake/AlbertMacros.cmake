@@ -273,7 +273,7 @@ macro(albert_plugin)
     if (DEFINED ARG_LINK)
         albert_plugin_link(${ARG_LINK})
     endif()
-    albert_plugin_link(PRIVATE albert::libalbert)
+    albert_plugin_link(PRIVATE Albert::Core)
 
     if (DEFINED ARG_QT)
         albert_plugin_link_qt(${ARG_QT})
