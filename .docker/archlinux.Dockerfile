@@ -10,7 +10,7 @@ RUN echo 'DisableSandboxSyscalls' >> /etc/pacman.conf \
     libarchive \
     libqalculate \
     libxml2 \
-    make \
+    ninja \
     pkgconf \
     python \
     qcoro-qt6 \

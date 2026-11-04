@@ -16,7 +16,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     libqt6sql6-sqlite \
     libqt6svg6-dev \
     libxml2-utils \
-    make \
+    ninja-build \
     pkg-config \
     python3-dev \
     qcoro-qt6-dev \

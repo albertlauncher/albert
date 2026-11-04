@@ -6,7 +6,7 @@ _:
 build B=build_dir:
     #!/bin/sh
     set -xeu
-    cmake -S "{{justfile_directory()}}" -B "{{B}}"
+    cmake -S "{{justfile_directory()}}" -B "{{B}}" -G Ninja
     cmake --build "{{B}}"
 
 launch B=build_dir *args="":
@@ -15,14 +15,14 @@ launch B=build_dir *args="":
 test B=build_dir:
     #!/bin/sh
     set -xeu
-    cmake -S "{{justfile_directory()}}" -B "{{B}}" -DBUILD_TESTS=ON
+    cmake -S "{{justfile_directory()}}" -B "{{B}}" -G Ninja -DBUILD_TESTS=ON
     cmake --build "{{B}}"
     ctest --test-dir "{{B}}"
 
 install B=build_dir:
     #!/bin/sh
     set -xeu
-    cmake -S "{{justfile_directory()}}" -B "{{B}}" -DBUILD_TESTS=ON
+    cmake -S "{{justfile_directory()}}" -B "{{B}}" -G Ninja -DBUILD_TESTS=ON
     cmake --build "{{B}}"
     ctest --test-dir "{{B}}"
     cmake --install "{{B}}" --prefix /usr
@@ -31,7 +31,7 @@ test-plugin plugin B=build_dir:
     #!/bin/sh
     set -xeu
     build_dir="{{B}}-plugin-{{plugin}}"
-    cmake -S "{{justfile_directory()}}/plugins/{{plugin}}" -B "$build_dir" -DBUILD_TESTS=ON
+    cmake -S "{{justfile_directory()}}/plugins/{{plugin}}" -B "$build_dir" -G Ninja -DBUILD_TESTS=ON
     cmake --build "$build_dir"
     ctest --test-dir "$build_dir"
     cmake --install "$build_dir" --prefix /usr

@@ -8,6 +8,7 @@ RUN yum install -y \
     just \
     libarchive-devel \
     libqalculate-devel \
+    ninja-build \
     pkgconfig \
     python3-devel \
     qcoro-qt6-devel \
