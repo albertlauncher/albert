@@ -45,9 +45,6 @@ QtPluginLoader::QtPluginLoader(const QString &path)
 
     auto iid = loader_.metaData().value("IID"_L1).toString();
 
-    if (iid.isEmpty())
-        throw runtime_error("Not a Qt plugin");
-
     static const auto regex_iid = QRegularExpression(R"R(org.albert.PluginInterface/(\d+).(\d+))R");
     auto iid_match = regex_iid.match(iid);
 
