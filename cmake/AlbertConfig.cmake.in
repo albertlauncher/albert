@@ -2,3 +2,19 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/@LIB_TARGETS_FILE@")
 include("${CMAKE_CURRENT_LIST_DIR}/@LIB_MACROS_FILE@")
+
+foreach(_component IN LISTS Albert_FIND_COMPONENTS)
+    if (_component STREQUAL "Core")
+        set(Albert_Core_FOUND TRUE)
+    else()
+        set(_component_package "Albert${_component}")
+        find_package(${_component_package} CONFIG QUIET)
+        if (TARGET "Albert::${_component}")
+            set("Albert_${_component}_FOUND" TRUE)
+        else()
+            set("Albert_${_component}_FOUND" FALSE)
+        endif()
+    endif()
+endforeach()
+
+check_required_components(Albert)
