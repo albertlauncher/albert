@@ -335,13 +335,14 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS # QString::operator""_s
 )
 
 target_link_libraries(${TARGET_LIB}
+    PUBLIC
+        Qt6::Core
     PRIVATE
         $<BUILD_LOCAL_INTERFACE:QHotkey::QHotkey>
         $<BUILD_LOCAL_INTERFACE:QNotifications::QNotifications>
         QCoro6::Coro
         QCoro6::Network
         Qt6::Concurrent
-        Qt6::Core
         Qt6::Network
         Qt6::Sql
         Qt6::Widgets
