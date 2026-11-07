@@ -523,6 +523,12 @@ configure_file(
     COPYONLY
 )
 
+configure_file(
+    "${LIB_CMAKE_MODULE_DIR}/PluginConfig.cmake.in"
+    "${PROJECT_BINARY_DIR}/PluginConfig.cmake.in"
+    COPYONLY
+)
+
 # Copy the dummy FindAlbert to the build directory
 configure_file(
     "${LIB_CMAKE_MODULE_DIR}/${LIB_FIND_ALBERT_FILE}.in"
@@ -534,6 +540,7 @@ install(FILES
     "${PROJECT_BINARY_DIR}/${LIB_CONFIG_FILE}"
     "${PROJECT_BINARY_DIR}/${LIB_VERSION_FILE}"
     "${PROJECT_BINARY_DIR}/${LIB_MACROS_FILE}"
+    "${LIB_CMAKE_MODULE_DIR}/PluginConfig.cmake.in"
     DESTINATION ${INSTALL_CONFIGDIR}
 )
 
