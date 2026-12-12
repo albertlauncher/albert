@@ -3,6 +3,7 @@
 #include "filetypeicon.h"
 #include "systemutil.h"
 #include <QFileIconProvider>
+#include <QFileInfo>
 static QFileIconProvider qfip;
 using namespace Qt::StringLiterals;
 using namespace albert;
