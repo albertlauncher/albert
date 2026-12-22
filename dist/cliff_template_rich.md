@@ -1,8 +1,9 @@
-{% if extra.plugin_contexts -%}
 {% set_global commits = commits -%}
+{% if extra.plugin_contexts -%}
 {% for context in extra.plugin_contexts -%}
 {% set_global commits = commits | concat(with=context.commits) -%}
 {% endfor -%}
+{% endif -%}
 
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
@@ -22,7 +23,6 @@
 {% endfor -%}
 
 {% if core_commits -%}
-#### Core
 
 {% for commit in core_commits -%}
 - {% if commit.breaking %}[**BREAKING**] {% endif -%}
@@ -31,8 +31,7 @@
 {% endfor -%}
 {% endif -%}
 
-{% if plugin_commits %}
-#### Plugins
+{% if plugin_commits -%}
 
 {% for name, commits in plugin_commits | group_by(attribute="extra.plugin_name") -%}
 {% if commits | length > 1 -%}
@@ -54,4 +53,4 @@
 {% endif -%}
 
 {% endfor -%}
-{% endif -%}
+  
