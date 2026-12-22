@@ -2,28 +2,24 @@
 
 [changelog]
 trim = false
-conventional_commits = true
-filter_unconventional = false
-require_conventional = false
 
 [git]
+conventional_commits = true
+filter_unconventional = false
+require_conventional = true
+protect_breaking_commits = true
+
 commit_parsers = [
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^api", group = "<!-- 1 -->API" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
     { message = "^fix", group = "<!-- 3 -->Fixes" },
-    { message = "^doc", group = "<!-- 4 -->Documentation" },
-    { message = "^style", group = "<!-- 5 -->Styling" },
-    { message = "^test", group = "<!-- 6 -->Testing" },
+    { message = "^doc", group = "<!-- 4 -->Documentation", skip = true },
+    { message = "^style", group = "<!-- 5 -->Styling", skip = true },
+    { message = "^test", group = "<!-- 6 -->Testing", skip = true },
+    { message = "^chore", group = "<!-- 7 -->Miscellaneous Tasks", skip = true },
+    { message = "^ci", group = "<!-- 8 -->CI/CD", skip = true },
     { message = "^refactor", skip = true },
-    { message = "^chore\\(release\\)", skip = true },
-    { message = "^chore\\(plugins\\)", skip = true },
-    { message = "^chore\\(deps.*\\)", skip = true },
-    { message = "^chore\\(pr\\)", skip = true },
-    { message = "^chore\\(pull\\)", skip = true },
-    { message = "^chore\\(i18n\\)", skip = true },
-    { message = "^chore\\(ci\\)", skip = true },
-    { message = "^chore|^ci", group = "<!-- 7 -->Miscellaneous Tasks" },
-    { message = ".*", group = "<!-- 8 -->Other" },
+    { message = ".*", group = "<!-- 9 -->Other" },
 ]
 
