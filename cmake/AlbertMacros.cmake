@@ -38,7 +38,18 @@ function(albert_plugin_add)
     add_library(${PROJECT_NAME} SHARED)
     add_library("Albert::${_plugin_pascal_name}" ALIAS ${PROJECT_NAME})
 
+    #get_target_property(ALBERT_PCM albert::libalbert CXX_MODULES_DEBUG)
+    target_compile_options(${PROJECT_NAME} PRIVATE
+        #"-fmodules-ts"
+        #"-fmodule-file=${ALBERT_PCM}"
+        "-fmodule-file=albert=${CMAKE_BINARY_DIR}/CMakeFiles/libalbert.dir/albert.pcm"
+    )
+
+    get_target_property(LIB_CXX_STANDARD Albert::Core CXX_STANDARD)
     set_target_properties(${PROJECT_NAME} PROPERTIES
+        CXX_EXTENSIONS OFF
+        CXX_STANDARD ${LIB_CXX_STANDARD}
+        CXX_STANDARD_REQUIRED ON
         AUTOMOC ON
         AUTORCC ON
         AUTOUIC ON
