@@ -64,6 +64,7 @@ private:
     QString string_;
     QString synopsis_;
     bool active_ = false;
+    bool fetch_pending_ = false;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;
 };

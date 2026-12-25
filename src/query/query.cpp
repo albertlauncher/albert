@@ -54,13 +54,24 @@ bool Query::isActive() const { return active_; }
 
 bool Query::canFetchMore() const
 {
-    return isValid() && !isActive() && execution_->canFetchMore();
+    if (!isValid())
+        return false;
+    if (isActive())
+        return !fetch_pending_;
+    return execution_->canFetchMore();
 }
 
 void Query::fetchMore()
 {
-    if (canFetchMore())
-        execution_->fetchMore();
+    if (!canFetchMore())
+        return;
+    if (isActive())
+    {
+        fetch_pending_ = true;
+        return;
+    }
+
+    execution_->fetchMore();
 }
 
 void Query::setActive(bool active)
@@ -68,8 +79,12 @@ void Query::setActive(bool active)
     if (active_ == active)
         return;
 
+    const bool fetch_pending = !active && exchange(fetch_pending_, false);
     active_ = active;
     emit activeChanged(active);
+
+    if (fetch_pending && !isActive())
+        fetchMore();
 }
 
 albert::QueryResults &Query::matches() { return execution_->results; }
@@ -82,6 +97,7 @@ bool Query::isValid() const { return valid_; }
 
 void Query::cancel()
 {
+    fetch_pending_ = false;
     if (valid_)
     {
         valid_ = false;
