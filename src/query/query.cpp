@@ -9,11 +9,16 @@ using namespace albert::detail;
 using namespace Qt::StringLiterals;
 using namespace std;
 
+namespace {
+uint query_count = 0;
+}
+
 Query::Query(QString trigger,
              QString string,
              QueryHandler &handler,
              vector<QueryResult> &&fallbacks,
              UsageScoring usage_scoring) :
+    id_(++query_count),
     usage_scoring_(::move(usage_scoring)),
     handler_(handler),
     trigger_(::move(trigger)),
@@ -33,8 +38,6 @@ Query::~Query()
     disconnect(execution_.get(), nullptr, this, nullptr);
     cancel();
 }
-
-const albert::UsageScoring &Query::usageScoring() const { return usage_scoring_; }
 
 QString Query::trigger() const { return trigger_; }
 
@@ -70,7 +73,7 @@ void Query::fetchMore()
 
     fetch_state_ = FetchState::Starting;
     fetch_timer_.start();
-    DEBG << u"Fetch started (#%1)"_s.arg(execution_->id);
+    DEBG << u"Fetch started (#%1)"_s.arg(id_);
     emit activeChanged(true);
 
     if (isValid())
@@ -93,7 +96,7 @@ void Query::finishFetch()
     if (!isActive())
         return;
 
-    DEBG << u"Fetch finished (#%1) after %2 ms"_s.arg(execution_->id).arg(fetch_timer_.elapsed());
+    DEBG << u"Fetch finished (#%1) after %2 ms"_s.arg(id_).arg(fetch_timer_.elapsed());
     const bool fetch_pending = exchange(fetch_pending_, false);
     fetch_state_ = FetchState::Idle;
     emit activeChanged(false);

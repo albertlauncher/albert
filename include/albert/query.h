@@ -22,7 +22,7 @@ class QueryExecution;
 namespace albert::detail
 {
 
-class ALBERT_EXPORT Query : public QObject, public albert::QueryContext
+class ALBERT_EXPORT Query : public QObject
 {
     Q_OBJECT
 
@@ -35,19 +35,17 @@ public:
 
     ~Query() override;
 
-    QString trigger() const override;
-    QString query() const override;
+    QString trigger() const;
+    QString query() const;
     QString synopsis() const;
 
-    QueryHandler &handler() const override;
+    QueryHandler &handler() const;
 
-    bool isValid() const override;
+    bool isValid() const;
     bool isActive() const;
     bool canFetchMore() const;
     void fetchMore();
     void cancel();
-
-    const UsageScoring &usageScoring() const override;
 
     QueryResults &matches();
     QueryResults &fallbacks();
@@ -60,6 +58,7 @@ private:
 
     enum class FetchState { Idle, Starting, Running };
 
+    uint id_;
     UsageScoring usage_scoring_;
     std::atomic_bool valid_ = true;
     QueryHandler &handler_;
@@ -71,6 +70,8 @@ private:
     QElapsedTimer fetch_timer_;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;
+
+    friend class albert::QueryContext;
 };
 
 }

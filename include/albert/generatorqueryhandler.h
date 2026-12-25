@@ -37,7 +37,7 @@ public:
     ///
     /// \note Executed in a background thread.
     ///
-    virtual ItemGenerator items(QueryContext &context) = 0;
+    virtual ItemGenerator items(QueryContext context) = 0;
 
     /// Yields _rank_items_ lazily sorted by score.
     static ItemGenerator lazySort(std::vector<RankItem> rank_items);
@@ -51,6 +51,6 @@ protected:
     ~GeneratorQueryHandler() override;
 
     /// Returns a threaded synchronous generator query execution for _context_.
-    std::unique_ptr<QueryExecution> execution(QueryContext &context) override;
+    std::unique_ptr<QueryExecution> execution(QueryContext context) override;
 };
 }  // namespace albert

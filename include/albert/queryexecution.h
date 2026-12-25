@@ -4,7 +4,6 @@
 #pragma once
 #include <QObject>
 #include <albert/export.h>
-#include <albert/querycontext.h>
 #include <albert/queryresults.h>
 
 namespace albert
@@ -22,15 +21,6 @@ class ALBERT_EXPORT QueryExecution : public QObject
     Q_OBJECT
 
 public:
-
-    /// Constructs a query execution for _context_
-    QueryExecution(QueryContext &context);
-
-    /// The unique id of this query execution.
-    const uint id;
-
-    /// The query context of this query execution.
-    QueryContext &context;
 
     /// The results of this query.
     QueryResults results;

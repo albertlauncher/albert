@@ -18,15 +18,16 @@ class GeneratorQueryHandlerExecution final : public QueryExecution
 {
     QFutureWatcher<vector<shared_ptr<Item>>> watcher;
     GeneratorQueryHandler &handler;
+    QueryContext context;
     optional<ItemGenerator> generator;
     optional<ItemGenerator::iterator> iterator;
     bool at_end = false;
 
 public:
 
-    GeneratorQueryHandlerExecution(QueryContext &ctx, GeneratorQueryHandler &h)
-        : QueryExecution(ctx)
-        , handler(h)
+    GeneratorQueryHandlerExecution(QueryContext ctx, GeneratorQueryHandler &h)
+        : handler(h)
+        , context(ctx)
     {
         connect(&watcher, &QFutureWatcher<void>::finished,
                 this, &GeneratorQueryHandlerExecution::onFetchFinished);
@@ -36,7 +37,7 @@ public:
     {
         if (!watcher.isFinished())
         {
-            DEBG << QString("Busy wait on query: #%1").arg(id);
+            DEBG << QString("Busy wait on query: #%1").arg(context.id());
             watcher.waitForFinished();
         }
     }
@@ -89,7 +90,7 @@ public:
     }
 };
 
-unique_ptr<QueryExecution> GeneratorQueryHandler::execution(QueryContext &ctx)
+unique_ptr<QueryExecution> GeneratorQueryHandler::execution(QueryContext ctx)
 { return make_unique<GeneratorQueryHandlerExecution>(ctx, *this); }
 
 ItemGenerator GeneratorQueryHandler::lazySort(vector<RankItem> rank_items)

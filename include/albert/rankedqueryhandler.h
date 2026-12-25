@@ -32,13 +32,13 @@ public:
     ///
     /// \note Executed in a background thread.
     ///
-    virtual std::vector<RankItem> rankItems(QueryContext &context) = 0;
+    virtual std::vector<RankItem> rankItems(QueryContext context) = 0;
 
     /// Yields _rank_items_ lazily sorted.
     static ItemGenerator lazySort(std::vector<RankItem> rank_items);
 
     /// Yields result of \ref rankItems for _context_ usage scored and lazily sorted.
-    ItemGenerator items(QueryContext &context) override;
+    ItemGenerator items(QueryContext context) override;
 
 protected:
     /// Destructs the handler.
