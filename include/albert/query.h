@@ -6,14 +6,16 @@
 #include <QString>
 #include <albert/export.h>
 #include <albert/querycontext.h>
+#include <albert/queryresults.h>
+#include <albert/usagescoring.h>
+#include <atomic>
 #include <memory>
 #include <vector>
 class QueryEngine;
 namespace albert
 {
 class QueryHandler;
-class QueryResult;
-class QueryResults;
+class QueryExecution;
 }
 
 namespace albert::detail
@@ -53,8 +55,13 @@ signals:
     void activeChanged(bool active);
 
 private:
-    class Private;
-    std::unique_ptr<Private> d;
+    UsageScoring usage_scoring_;
+    std::atomic_bool valid_ = true;
+    QueryHandler &handler_;
+    QString trigger_;
+    QString string_;
+    QueryResults fallbacks_;
+    std::unique_ptr<QueryExecution> execution_;
 };
 
 }

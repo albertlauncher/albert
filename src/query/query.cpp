@@ -3,94 +3,69 @@
 #include "query.h"
 #include "queryexecution.h"
 #include "queryhandler.h"
-#include "queryresults.h"
-#include "usagescoring.h"
-#include <memory>
-#include <vector>
+#include <utility>
 using namespace albert::detail;
 using namespace std;
-
-class Query::Private
-{
-public:
-    UsageScoring usage_scoring;
-
-    atomic_bool valid;
-    QueryHandler &handler;
-    QString trigger;
-    QString string;
-
-    QueryResults matches;
-    QueryResults fallbacks;
-
-    std::unique_ptr<QueryExecution> execution;
-};
 
 Query::Query(QString trigger,
              QString string,
              QueryHandler &handler,
              vector<QueryResult> &&fallbacks,
              UsageScoring usage_scoring) :
-    d(new Private{.usage_scoring = ::move(usage_scoring),
-                  .valid = true,
-                  .handler = handler,
-                  .trigger = trigger,
-                  .string = string,
-                  .matches = {*this},
-                  .fallbacks = {*this},
-                  .execution = {}})
+    usage_scoring_(::move(usage_scoring)),
+    handler_(handler),
+    trigger_(::move(trigger)),
+    string_(::move(string)),
+    fallbacks_(*this)
 {
-    d->fallbacks.add(::move(fallbacks));
+    fallbacks_.add(::move(fallbacks));
 
     // CRUCIAL: Instantiate execution here.
     // Do NOT construct the exection before query instance is constructed completely.
     // `QueryExecution`s use `Query` which has to be valid throughout their entire lifetime.
     // Note: While creating `Private` `Query::d` is not yet assigned.
-    d->execution = handler.execution(*this);
+    execution_ = handler_.execution(*this);
 
-    connect(d->execution.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
+    connect(execution_.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
 }
 
 Query::~Query()
 {
-    d->valid = false;
-    disconnect(d->execution.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
-
-    // If not deleted early, Query::d is under destruction while destructing Query::execution.
-    d->execution.reset();
+    valid_ = false;
+    disconnect(execution_.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
 }
 
-const albert::UsageScoring &Query::usageScoring() const { return d->usage_scoring; }
+const albert::UsageScoring &Query::usageScoring() const { return usage_scoring_; }
 
-QString Query::trigger() const { return d->trigger; }
+QString Query::trigger() const { return trigger_; }
 
-QString Query::query() const { return d->string; }
+QString Query::query() const { return string_; }
 
-QString Query::synopsis() const { return d->handler.synopsis(d->string); }
+QString Query::synopsis() const { return handler_.synopsis(string_); }
 
-bool Query::isActive() const { return d->execution->isActive(); }
+bool Query::isActive() const { return execution_->isActive(); }
 
-bool Query::canFetchMore() const { return isValid() && d->execution->canFetchMore(); }
+bool Query::canFetchMore() const { return isValid() && execution_->canFetchMore(); }
 
 void Query::fetchMore()
 {
     if (isValid())
-        d->execution->fetchMore();
+        execution_->fetchMore();
 }
 
-albert::QueryResults &Query::matches() { return d->execution->results; }
+albert::QueryResults &Query::matches() { return execution_->results; }
 
-albert::QueryResults &Query::fallbacks() { return d->fallbacks; }
+albert::QueryResults &Query::fallbacks() { return fallbacks_; }
 
-albert::QueryHandler &Query::handler() const { return d->handler; }
+albert::QueryHandler &Query::handler() const { return handler_; }
 
-bool Query::isValid() const { return d->valid; }
+bool Query::isValid() const { return valid_; }
 
 void Query::cancel()
 {
-    if (d->valid)
+    if (valid_)
     {
-        d->valid = false;
-        d->execution->cancel();
+        valid_ = false;
+        execution_->cancel();
     }
 }
