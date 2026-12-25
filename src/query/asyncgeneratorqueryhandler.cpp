@@ -11,21 +11,16 @@ using namespace std;
 
 class AsyncExecution final : public QueryExecution
 {
-    unique_ptr<AsyncItemGenerator> generator;
+    AsyncItemGenerator generator;
     optional<AsyncItemGenerator::iterator> iterator;
     QCoro::Task<> fetch_task;
-    bool active;
 
 public:
 
     AsyncExecution(QueryContext &ctx, AsyncItemGenerator &&gen)
         : QueryExecution(ctx)
-        , generator(make_unique<AsyncItemGenerator>(::move(gen)))
-        , iterator(nullopt)
-        , active(false)
-    {
-        fetchMore();
-    }
+        , generator(::move(gen))
+    {}
 
     ~AsyncExecution()
     {
@@ -33,51 +28,44 @@ public:
         // ~generator deletes the suspended generator coro. Unwinding the frame may block.
     }
 
-    void cancel() override
-    {
-        // Deleting the generator, forces coroutine frame destruction and as such MAY BLOCK because
-        // the coroutine implementation deliberately does so, e.g. to join a thread or such.
-        // Since it must not block, deleting the generator on cancel is not an option.
-    }
-
-    bool isActive() const override { return active; }
-
     bool canFetchMore() const override
-    { return context.isValid() && (!iterator || *iterator != generator->end()); }
+    { return !iterator || *iterator != generator.end(); }
 
     void fetchMore() override
     {
-        if (!active && canFetchMore())
-            fetch_task = fetchMoreTask();
+        fetch_task = fetchMoreTask();
     }
+
+    // void cancel() override
+    // {
+    //    // Deleting the generator, forces coroutine frame destruction and as such MAY BLOCK
+    //    // because the coroutine implementation deliberately does so, e.g. to join a thread or
+    //    // such.
+    //    // Since it must not block, deleting the generator on cancel is not an option.
+    // }
 
     QCoro::Task<> fetchMoreTask()
     {
-        struct ScopedActivation {
-            AsyncExecution &exec;
-            ScopedActivation(AsyncExecution &e) : exec(e)
-            { emit exec.activeChanged(exec.active = true); }
-            ~ScopedActivation()
-            { emit exec.activeChanged(exec.active = false); }
-        } scoped_activation(*this);
-
         try {
 
             if (iterator)
                 co_await ++(*iterator);
             else
-                iterator = co_await generator->begin();
+                iterator = co_await generator.begin();
 
-            if (*iterator != generator->end())
+            if (context.isValid() && *iterator != generator.end())
                 results.add(context.handler(), ::move(**iterator));
 
         } catch (const exception &e) {
+            iterator = generator.end();
             WARN << u"AsyncGeneratorQueryHandler threw exception:\n"_s << e.what();
         }
         catch (...)
         {
+            iterator = generator.end();
             WARN << u"AsyncGeneratorQueryHandler threw unknown exception."_s;
         }
+        emit fetchFinished();
     }
 };
 

@@ -14,48 +14,24 @@ GeneratorQueryHandler::~GeneratorQueryHandler() {}
 
 class GeneratorQueryHandlerExecution final : public QueryExecution
 {
-    QFutureWatcher<vector<shared_ptr<Item>>> watcher;  // implicit active flag
+    QFutureWatcher<vector<shared_ptr<Item>>> watcher;
     GeneratorQueryHandler &handler;
-    ItemGenerator generator;  // mutexed
-    optional<ItemGenerator::iterator> iterator;  // mutexed
-    bool active;
-    // items(), begin and operator++ are potentially long blocking operations.
-    // it had to be mutexed because canFetchMore may check the iterator in the main thread.
-    // awaiting the lock however blocks the main thread potentially long.
-    // store a simple atomic at_end flag to avoid this.
-    // now theres only generator and iterator left that are touched in the thread
-    // due to the active flag they will never run concurrently
-    // so we dont actually need to mutex them at all
-    atomic_bool at_end;
+    optional<ItemGenerator> generator;
+    optional<ItemGenerator::iterator> iterator;
+    bool at_end = false;
 
 public:
 
     GeneratorQueryHandlerExecution(QueryContext &ctx, GeneratorQueryHandler &h)
         : QueryExecution(ctx)
         , handler(h)
-        , iterator(nullopt)
-        , active(true)
-        , at_end(false)
     {
         connect(&watcher, &QFutureWatcher<void>::finished,
                 this, &GeneratorQueryHandlerExecution::onFetchFinished);
-
-        watcher.setFuture(QtConcurrent::run([this] -> vector<shared_ptr<Item>>
-        {
-            // `items()` could also be a regular function that returns a generator.
-            // This function should as well run in the thread.
-            generator = handler.items(context);
-            iterator = generator.begin();
-            if (iterator != generator.end())
-                return ::move(*iterator.value());
-            return {};
-        }));
     }
 
     ~GeneratorQueryHandlerExecution()
     {
-        cancel();
-
         if (!watcher.isFinished())
         {
             DEBG << QString("Busy wait on query: #%1").arg(id);
@@ -63,25 +39,26 @@ public:
         }
     }
 
-    void cancel() override { }
-
-    bool isActive() const override { return active; }
-
-    bool canFetchMore() const override { return context.isValid() && !at_end; }
+    bool canFetchMore() const override { return !at_end; }
 
     void fetchMore() override
     {
-        if (!isActive() && canFetchMore())
+        watcher.setFuture(QtConcurrent::run([this] -> vector<shared_ptr<Item>>
         {
-            emit activeChanged(active = true);
-            watcher.setFuture(QtConcurrent::run([this] -> vector<shared_ptr<Item>>
-            {
+            // `items()` could also be a regular function that returns a generator.
+            // This function should as well run in the thread.
+            if (!generator)
+                generator.emplace(handler.items(context));
+
+            if (iterator)
                 ++*iterator;
-                if (iterator != generator.end())
-                    return ::move(*iterator.value());
-                return {};
-            }));
-        }
+            else
+                iterator = generator->begin();
+
+            if (*iterator != generator->end())
+                return ::move(**iterator);
+            return {};
+        }));
     }
 
     void onFetchFinished()
@@ -90,10 +67,8 @@ public:
             try {
                 try {
                     auto items = watcher.future().takeResult();
-                    if (items.empty())
-                        at_end = true;
-                    else
-                        results.add(handler, ::move(items));
+                    at_end = *iterator == generator->end();
+                    results.add(handler, ::move(items));
                 } catch (const QUnhandledException &que) {
                     if (que.exception())
                         rethrow_exception(que.exception());
@@ -101,12 +76,14 @@ public:
                         throw runtime_error("QUnhandledException::exception() returned nullptr.");
                 }
             } catch (const exception &e) {
+                at_end = true;
                 WARN << u"GeneratorQueryHandler threw exception:\n"_s << e.what();
             } catch (...) {
+                at_end = true;
                 WARN << u"GeneratorQueryHandler threw unknown exception."_s;
             }
 
-        emit activeChanged(active = false);
+        emit fetchFinished();
     }
 };
 

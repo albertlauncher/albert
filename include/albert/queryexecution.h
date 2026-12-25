@@ -13,7 +13,7 @@ namespace albert
 ///
 /// Abstract asynchronous query execution interface.
 ///
-/// Controls the execution of a query, reports busy state and allows to fetch results on demand.
+/// Fetches query results on demand. The query tracks whether a fetch is in progress.
 ///
 /// \ingroup core_query
 ///
@@ -35,26 +35,22 @@ public:
     /// The results of this query.
     QueryResults results;
 
-    /// Cancels the query processing.
-    virtual void cancel() = 0;
-
-    /// Fetches more results.
-    virtual void fetchMore() = 0;
-
     /// Returns `true` if there are more results to fetch, otherwise returns `false`.
+    /// Called only for a valid query with no fetch in progress.
     virtual bool canFetchMore() const = 0;
 
-    /// Returns `true` if the query is being processed, otherwise returns `false`.
-    virtual bool isActive() const = 0;
+    /// Starts a fetch without blocking. Called only when canFetchMore() returns `true`.
+    /// Publish all results for the fetch before emitting fetchFinished().
+    virtual void fetchMore() = 0;
+
+    /// Optionally cancels the running fetch without blocking.
+    /// The query context is already invalid when this is called.
+    virtual void cancel() {}
 
 signals:
 
-    ///
-    /// Emitted when query processing started or finished.
-    ///
-    /// @note The UI state machine expects results to be added only while active is `true`.
-    ///
-    void activeChanged(bool active);
+    /// Emitted once for every fetch, including when it fails or is cancelled.
+    void fetchFinished();
 
 };
 
