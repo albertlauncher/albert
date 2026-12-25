@@ -80,7 +80,6 @@ set(LIB_PUBLIC_HEADER
     include/albert/queryexecution.h
     include/albert/queryhandler.h
     include/albert/queryresults.h
-    include/albert/rankedqueryhandler.h
     include/albert/rankitem.h
     include/albert/telemetryprovider.h
     include/albert/urlhandler.h
@@ -192,7 +191,6 @@ set(LIB_SRC
     src/query/queryengine.h
     src/query/queryhandler.cpp
     src/query/queryresults.cpp
-    src/query/rankedqueryhandler.cpp
     src/query/usagedatabase.cpp
     src/query/usagedatabase.h
     src/query/usagescoring.cpp
