@@ -69,7 +69,7 @@ public:
                 iterator = co_await generator->begin();
 
             if (*iterator != generator->end())
-                results.add(::move(**iterator));
+                results.add(context.handler(), ::move(**iterator));
 
         } catch (const exception &e) {
             WARN << u"AsyncGeneratorQueryHandler threw exception:\n"_s << e.what();

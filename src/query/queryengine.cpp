@@ -173,11 +173,12 @@ unique_ptr<detail::Query> QueryEngine::query(QString string)
     auto query = unique_ptr<detail::Query>(
         new detail::Query(trigger, string, *handler, ::move(fallbacks), usage_scoring_));
 
-    connect(&query->matches(), &QueryResults::resultActivated,
-            this, &QueryEngine::storeItemActivation);
-
-    connect(&query->fallbacks(), &QueryResults::resultActivated,
-            this, &QueryEngine::storeItemActivation);
+    auto store_activation = [this, query_string = query->query()](
+                                const QString &extension, const QString &item, const QString &action) {
+        storeItemActivation(query_string, extension, item, action);
+    };
+    connect(&query->matches(), &QueryResults::resultActivated, this, store_activation);
+    connect(&query->fallbacks(), &QueryResults::resultActivated, this, store_activation);
 
     return query;
 }

@@ -16,8 +16,7 @@ Query::Query(QString trigger,
     handler_(handler),
     trigger_(::move(trigger)),
     string_(::move(string)),
-    synopsis_(handler_.synopsis(string_)),
-    fallbacks_(*this)
+    synopsis_(handler_.synopsis(string_))
 {
     fallbacks_.add(::move(fallbacks));
 
