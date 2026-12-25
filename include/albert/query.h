@@ -60,6 +60,7 @@ private:
     QueryHandler &handler_;
     QString trigger_;
     QString string_;
+    QString synopsis_;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;
 };

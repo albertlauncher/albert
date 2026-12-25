@@ -16,6 +16,7 @@ Query::Query(QString trigger,
     handler_(handler),
     trigger_(::move(trigger)),
     string_(::move(string)),
+    synopsis_(handler_.synopsis(string_)),
     fallbacks_(*this)
 {
     fallbacks_.add(::move(fallbacks));
@@ -41,7 +42,7 @@ QString Query::trigger() const { return trigger_; }
 
 QString Query::query() const { return string_; }
 
-QString Query::synopsis() const { return handler_.synopsis(string_); }
+QString Query::synopsis() const { return synopsis_; }
 
 bool Query::isActive() const { return execution_->isActive(); }
 
