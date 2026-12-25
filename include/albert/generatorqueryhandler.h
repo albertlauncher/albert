@@ -3,6 +3,7 @@
 
 #pragma once
 #include <albert/queryhandler.h>
+#include <albert/rankitem.h>
 #include <memory>
 #include <vector>
 namespace QCoro { template<typename T> class Generator; }
@@ -37,6 +38,13 @@ public:
     /// \note Executed in a background thread.
     ///
     virtual ItemGenerator items(QueryContext &context) = 0;
+
+    /// Yields _rank_items_ lazily sorted by score.
+    static ItemGenerator lazySort(std::vector<RankItem> rank_items);
+
+    /// Applies usage scoring, then yields _rank_items_ lazily sorted by score.
+    ItemGenerator lazySort(std::vector<RankItem> rank_items,
+                           const UsageScoring &usage_scoring) const;
 
 protected:
     /// Destructs the handler.
