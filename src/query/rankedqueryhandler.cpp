@@ -9,11 +9,7 @@ using namespace std;
 RankedQueryHandler::~RankedQueryHandler() {}
 
 ItemGenerator RankedQueryHandler::items(QueryContext ctx)
-{
-    auto rank_items = rankItems(ctx);
-    ctx.usageScoring().modifyMatchScores(id(), rank_items);
-    return lazySort(::move(rank_items));
-}
+{ return GeneratorQueryHandler::lazySort(rankItems(ctx), ctx.usageScoring()); }
 
 ItemGenerator RankedQueryHandler::lazySort(vector<RankItem> rank_items)
 { return GeneratorQueryHandler::lazySort(::move(rank_items)); }

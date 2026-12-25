@@ -114,10 +114,7 @@ ItemGenerator GeneratorQueryHandler::lazySort(vector<RankItem> rank_items)
 
 ItemGenerator GeneratorQueryHandler::lazySort(vector<RankItem> rank_items,
                                               const UsageScoring &usage_scoring) const
-{
-    usage_scoring.modifyMatchScores(id(), rank_items);
-    return lazySort(::move(rank_items));
-}
+{ return lazySort(usage_scoring.applied(id(), ::move(rank_items))); }
 
 
 // -------------------------------------------------------------------------------------------------

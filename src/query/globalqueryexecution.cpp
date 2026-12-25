@@ -70,7 +70,8 @@ void GlobalQueryExecution::Private::start()
             ctx.handling_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
 
             t = system_clock::now();
-            q->context.usageScoring().modifyMatchScores(ctx.handler->id(), ctx.rank_items);
+            ctx.rank_items = q->context.usageScoring().applied(ctx.handler->id(),
+                                                             ::move(ctx.rank_items));
             ctx.scoring_duration = duration_cast<milliseconds>(system_clock::now()-t).count();
         }
         catch (const exception &e) {
