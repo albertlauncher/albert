@@ -26,11 +26,11 @@ public:
     std::unique_ptr<QueryExecution> execution;
 };
 
-Query::Query(UsageScoring usage_scoring,
-             vector<QueryResult> &&fallbacks,
+Query::Query(QString trigger,
+             QString string,
              QueryHandler &handler,
-             QString trigger,
-             QString string) :
+             vector<QueryResult> &&fallbacks,
+             UsageScoring usage_scoring) :
     d(new Private{.usage_scoring = ::move(usage_scoring),
                   .valid = true,
                   .handler = handler,

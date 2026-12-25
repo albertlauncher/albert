@@ -24,11 +24,11 @@ class ALBERT_EXPORT Query : public QObject, public albert::QueryContext
     Q_OBJECT
 
 public:
-    Query(UsageScoring usage_scoring,
-          std::vector<albert::QueryResult> &&fallbacks,
+    Query(QString trigger,
+          QString string,
           QueryHandler &handler,
-          QString trigger,
-          QString string);
+          std::vector<albert::QueryResult> &&fallbacks,
+          UsageScoring usage_scoring);
 
     ~Query() override;
 
