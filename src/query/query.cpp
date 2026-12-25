@@ -48,14 +48,13 @@ Query::Query(UsageScoring usage_scoring,
     // Note: While creating `Private` `Query::d` is not yet assigned.
     d->execution = handler.execution(*this);
 
-    // DEBG << QString("Query created. [#%1 '%2']").arg(d->execution->id).arg(d->string);
+    connect(d->execution.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
 }
 
 Query::~Query()
 {
     d->valid = false;
-
-    // DEBG << QString("Query about to be deleted. [#%1 '%2']").arg(d->execution->id).arg(d->string);
+    disconnect(d->execution.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
 
     // If not deleted early, Query::d is under destruction while destructing Query::execution.
     d->execution.reset();
@@ -67,13 +66,23 @@ QString Query::trigger() const { return d->trigger; }
 
 QString Query::query() const { return d->string; }
 
+QString Query::synopsis() const { return d->handler.synopsis(d->string); }
+
+bool Query::isActive() const { return d->execution->isActive(); }
+
+bool Query::canFetchMore() const { return isValid() && d->execution->canFetchMore(); }
+
+void Query::fetchMore()
+{
+    if (isValid())
+        d->execution->fetchMore();
+}
+
 albert::QueryResults &Query::matches() { return d->execution->results; }
 
 albert::QueryResults &Query::fallbacks() { return d->fallbacks; }
 
 albert::QueryHandler &Query::handler() const { return d->handler; }
-
-albert::QueryExecution &Query::execution() const { return *d->execution; }
 
 bool Query::isValid() const { return d->valid; }
 
