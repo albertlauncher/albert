@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 Manuel Schneider
+// SPDX-FileCopyrightText: 2026 Manuel Schneider
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -21,6 +21,18 @@ using ItemGenerator = QCoro::Generator<std::vector<std::shared_ptr<albert::Item>
 /// are produced lazily via a synchronous item generator. Item production is executed in a worker
 /// thread, allowing CPU-bound work without blocking the main thread. The items are displayed in the
 /// order they are yielded.
+///
+/// If your query returns ordered items lazily, yield them directly. Note that the view will fetch
+/// items as long as the view is not filled. To avoid UI flicker introduced by multiple sequential
+/// fetches try to yield chunks of tens.
+///
+/// If your query returns a large number of ordered items eagerly, split them and
+/// yield them in chunks for performance.
+///
+/// If your query returns unordered, scored items eagerly use \ref lazySort(std::vector<RankItem>)
+/// to return a generator that yields them lazily sorted. If you want your items to be sorted by
+/// usage apply the \ref QueryContext::usageScoring before passing them to \ref
+/// lazySort(std::vector<RankItem>) or use \ref lazySort(std::vector<RankItem>, const UsageScoring&).
 ///
 /// This class is intended for computational workloads. For I/O-bound or event-driven tasks, prefer
 /// \ref AsyncGeneratorQueryHandler.
