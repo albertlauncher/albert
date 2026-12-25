@@ -24,6 +24,7 @@ void Session::runQuery(const QString &query_string)
 {
     if(!queries_.empty())
         queries_.back()->cancel();
-    auto &q = queries_.emplace_back(engine_.query(query_string));
-    frontend_.setQuery(q.get());
+    auto *query = queries_.emplace_back(engine_.query(query_string)).get();
+    frontend_.setQuery(query);
+    query->fetchMore();
 }

@@ -1,10 +1,12 @@
 // Copyright (c) 2023-2024 Manuel Schneider
 
 #include "query.h"
+#include "logging.h"
 #include "queryexecution.h"
 #include "queryhandler.h"
 #include <utility>
 using namespace albert::detail;
+using namespace Qt::StringLiterals;
 using namespace std;
 
 Query::Query(QString trigger,
@@ -20,26 +22,16 @@ Query::Query(QString trigger,
 {
     fallbacks_.add(::move(fallbacks));
 
-    // CRUCIAL: Instantiate execution here.
-    // Do NOT construct the exection before query instance is constructed completely.
-    // `QueryExecution`s use `Query` which has to be valid throughout their entire lifetime.
-    // Note: While creating `Private` `Query::d` is not yet assigned.
     execution_ = handler_.execution(*this);
-    active_ = execution_->isActive();
 
-    connect(execution_.get(), &QueryExecution::activeChanged, this, [this](bool active) {
-        if (active)
-            setActive(true);
-        else
-            // Let the execution finish before observers can start another fetch.
-            QMetaObject::invokeMethod(this, [this] { setActive(false); }, Qt::QueuedConnection);
-    });
+    connect(execution_.get(), &QueryExecution::fetchFinished,
+            this, &Query::finishFetch, Qt::QueuedConnection);
 }
 
 Query::~Query()
 {
-    valid_ = false;
     disconnect(execution_.get(), nullptr, this, nullptr);
+    cancel();
 }
 
 const albert::UsageScoring &Query::usageScoring() const { return usage_scoring_; }
@@ -50,7 +42,7 @@ QString Query::query() const { return string_; }
 
 QString Query::synopsis() const { return synopsis_; }
 
-bool Query::isActive() const { return active_; }
+bool Query::isActive() const { return fetch_state_ != FetchState::Idle; }
 
 bool Query::canFetchMore() const
 {
@@ -58,30 +50,53 @@ bool Query::canFetchMore() const
         return false;
     if (isActive())
         return !fetch_pending_;
-    return execution_->canFetchMore();
+
+    try { return execution_->canFetchMore(); }
+    catch (const exception &e) { WARN << "QueryExecution::canFetchMore threw:" << e.what(); }
+    catch (...) { WARN << "QueryExecution::canFetchMore threw an unknown exception."; }
+    return false;
 }
 
 void Query::fetchMore()
 {
     if (!canFetchMore())
         return;
+
     if (isActive())
     {
         fetch_pending_ = true;
         return;
     }
 
-    execution_->fetchMore();
+    fetch_state_ = FetchState::Starting;
+    fetch_timer_.start();
+    DEBG << u"Fetch started (#%1)"_s.arg(execution_->id);
+    emit activeChanged(true);
+
+    if (isValid())
+    {
+        fetch_state_ = FetchState::Running;
+        try {
+            execution_->fetchMore();
+            return;
+        }
+        catch (const exception &e) { WARN << "QueryExecution::fetchMore threw:" << e.what(); }
+        catch (...) { WARN << "QueryExecution::fetchMore threw an unknown exception."; }
+    }
+
+    fetch_pending_ = false;
+    finishFetch();
 }
 
-void Query::setActive(bool active)
+void Query::finishFetch()
 {
-    if (active_ == active)
+    if (!isActive())
         return;
 
-    const bool fetch_pending = !active && exchange(fetch_pending_, false);
-    active_ = active;
-    emit activeChanged(active);
+    DEBG << u"Fetch finished (#%1) after %2 ms"_s.arg(execution_->id).arg(fetch_timer_.elapsed());
+    const bool fetch_pending = exchange(fetch_pending_, false);
+    fetch_state_ = FetchState::Idle;
+    emit activeChanged(false);
 
     if (fetch_pending && !isActive())
         fetchMore();
@@ -98,9 +113,10 @@ bool Query::isValid() const { return valid_; }
 void Query::cancel()
 {
     fetch_pending_ = false;
-    if (valid_)
-    {
-        valid_ = false;
-        execution_->cancel();
-    }
+    if (!valid_.exchange(false) || fetch_state_ != FetchState::Running)
+        return;
+
+    try { execution_->cancel(); }
+    catch (const exception &e) { WARN << "QueryExecution::cancel threw:" << e.what(); }
+    catch (...) { WARN << "QueryExecution::cancel threw an unknown exception."; }
 }

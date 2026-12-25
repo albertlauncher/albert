@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 #include <albert/export.h>
@@ -55,7 +56,9 @@ signals:
     void activeChanged(bool active);
 
 private:
-    void setActive(bool active);
+    void finishFetch();
+
+    enum class FetchState { Idle, Starting, Running };
 
     UsageScoring usage_scoring_;
     std::atomic_bool valid_ = true;
@@ -63,8 +66,9 @@ private:
     QString trigger_;
     QString string_;
     QString synopsis_;
-    bool active_ = false;
+    FetchState fetch_state_ = FetchState::Idle;
     bool fetch_pending_ = false;
+    QElapsedTimer fetch_timer_;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;
 };
