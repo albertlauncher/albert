@@ -1,5 +1,8 @@
 @PACKAGE_INIT@
 
+include(CMakeFindDependencyMacro)
+find_dependency(QCoro6 0.13 COMPONENTS Coro)
+
 include("${CMAKE_CURRENT_LIST_DIR}/@LIB_TARGETS_FILE@")
 include("${CMAKE_CURRENT_LIST_DIR}/@LIB_MACROS_FILE@")
 

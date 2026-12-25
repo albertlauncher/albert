@@ -333,10 +333,10 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
 target_link_libraries(${TARGET_LIB}
     PUBLIC
         Qt6::Core
+        QCoro6::Coro
     PRIVATE
         $<BUILD_LOCAL_INTERFACE:QHotkey::QHotkey>
         $<BUILD_LOCAL_INTERFACE:QNotifications::QNotifications>
-        QCoro6::Coro
         QCoro6::Network
         Qt6::Concurrent
         Qt6::Network
