@@ -153,25 +153,23 @@ UsageScoring QueryEngine::usageScoring() const
 
 unique_ptr<detail::Query> QueryEngine::query(QString string)
 {
-    vector<QueryResult> fallbacks;
-    if (!string.isEmpty())
-        fallbacks = this->fallbacks(string);
-
-    QString trigger;
-    albert::QueryHandler *handler;
+    unique_ptr<detail::Query> query;
     if (auto it = ranges::find_if(active_triggers_.cbegin(), active_triggers_.cend(),
                                   [&](const auto &t){ return string.startsWith(t.first); });
         it != active_triggers_.cend())
     {
-        trigger = it->first;
-        handler = it->second;
-        string = string.mid(trigger.size());
+        try {
+            query = make_unique<detail::Query>(it->first, string.mid(it->first.size()),
+                                               *it->second, fallbacks(string), usage_scoring_);
+        }
+        catch (const exception &e) { WARN << "Failed creating query execution:" << e.what(); }
+        catch (...) { WARN << "Failed creating query execution: unknown exception."; }
     }
-    else
-        handler = &global_query_;
 
-    auto query = unique_ptr<detail::Query>(
-        new detail::Query(trigger, string, *handler, ::move(fallbacks), usage_scoring_));
+    if (!query)
+        query = make_unique<detail::Query>(QString(), string, global_query_,
+                                           string.isEmpty() ? vector<QueryResult>{} : fallbacks(string),
+                                           usage_scoring_);
 
     auto store_activation = [this, query_string = query->query()](
                                 const QString &extension, const QString &item, const QString &action) {
