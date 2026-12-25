@@ -67,6 +67,7 @@ private:
     QString string_;
     QString synopsis_;
     FetchState fetch_state_ = FetchState::Idle;
+    bool fetch_pending_ = false;
     QElapsedTimer fetch_timer_;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;

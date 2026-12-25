@@ -46,8 +46,10 @@ bool Query::isActive() const { return fetch_state_ != FetchState::Idle; }
 
 bool Query::canFetchMore() const
 {
-    if (!isValid() || isActive())
+    if (!isValid())
         return false;
+    if (isActive())
+        return !fetch_pending_;
 
     try { return execution_->canFetchMore(); }
     catch (const exception &e) { WARN << "QueryExecution::canFetchMore threw:" << e.what(); }
@@ -59,6 +61,12 @@ void Query::fetchMore()
 {
     if (!canFetchMore())
         return;
+
+    if (isActive())
+    {
+        fetch_pending_ = true;
+        return;
+    }
 
     fetch_state_ = FetchState::Starting;
     fetch_timer_.start();
@@ -76,6 +84,7 @@ void Query::fetchMore()
         catch (...) { WARN << "QueryExecution::fetchMore threw an unknown exception."; }
     }
 
+    fetch_pending_ = false;
     finishFetch();
 }
 
@@ -85,8 +94,12 @@ void Query::finishFetch()
         return;
 
     DEBG << u"Fetch finished (#%1) after %2 ms"_s.arg(execution_->id).arg(fetch_timer_.elapsed());
+    const bool fetch_pending = exchange(fetch_pending_, false);
     fetch_state_ = FetchState::Idle;
     emit activeChanged(false);
+
+    if (fetch_pending && !isActive())
+        fetchMore();
 }
 
 albert::QueryResults &Query::matches() { return execution_->results; }
@@ -99,6 +112,7 @@ bool Query::isValid() const { return valid_; }
 
 void Query::cancel()
 {
+    fetch_pending_ = false;
     if (!valid_.exchange(false) || fetch_state_ != FetchState::Running)
         return;
 
