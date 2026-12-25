@@ -11,14 +11,15 @@ using namespace std;
 
 class AsyncExecution final : public QueryExecution
 {
+    QueryContext context;
     AsyncItemGenerator generator;
     optional<AsyncItemGenerator::iterator> iterator;
     QCoro::Task<> fetch_task;
 
 public:
 
-    AsyncExecution(QueryContext &ctx, AsyncItemGenerator &&gen)
-        : QueryExecution(ctx)
+    AsyncExecution(QueryContext ctx, AsyncItemGenerator &&gen)
+        : context(ctx)
         , generator(::move(gen))
     {}
 
@@ -71,5 +72,5 @@ public:
 
 AsyncGeneratorQueryHandler::~AsyncGeneratorQueryHandler() {}
 
-unique_ptr<QueryExecution> AsyncGeneratorQueryHandler::execution(QueryContext &ctx)
+unique_ptr<QueryExecution> AsyncGeneratorQueryHandler::execution(QueryContext ctx)
 { return make_unique<AsyncExecution>(ctx, items(ctx)); }

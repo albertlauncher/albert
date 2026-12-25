@@ -8,7 +8,7 @@ using namespace std;
 
 RankedQueryHandler::~RankedQueryHandler() {}
 
-ItemGenerator RankedQueryHandler::items(QueryContext &ctx)
+ItemGenerator RankedQueryHandler::items(QueryContext ctx)
 {
     auto rank_items = rankItems(ctx);
     ctx.usageScoring().modifyMatchScores(id(), rank_items);

@@ -5,45 +5,52 @@
 #include <QString>
 #include <albert/export.h>
 
+class GlobalQueryExecution;
+
 namespace albert
 {
+namespace detail { class Query; }
 class QueryHandler;
 class UsageScoring;
 
 ///
-/// Query interface.
+/// A copyable view of an active query, valid for the lifetime of that query.
 ///
 /// \ingroup core_query
 ///
 class ALBERT_EXPORT QueryContext
 {
 public:
+    QueryContext(const detail::Query &query);
 
-    ///
     /// Returns `true` if the query is valid; `false` if it has been cancelled.
     ///
     /// This function is thread-safe.
-    ///
-    virtual bool isValid() const = 0;
+    bool isValid() const;
+
+    /// Returns the identifier of this query.
+    uint id() const;
 
     /// Returns the handler of this query.
-    virtual const QueryHandler &handler() const = 0;
+    const QueryHandler &handler() const;
 
     /// Returns the trigger string of the query.
-    virtual QString trigger() const = 0;
+    const QString &trigger() const;
 
     /// Returns the query string of the query.
-    virtual QString query() const = 0;
+    const QString &query() const;
 
     /// Returns the usage scoring.
-    virtual const UsageScoring &usageScoring() const = 0;
+    const UsageScoring &usageScoring() const;
 
-    /// Implicit QString context conversion.
-    operator QString() const { return query(); }
+    operator const QString &() const { return query(); }
+    operator bool() const { return isValid(); }
+    operator const UsageScoring &() const { return usageScoring(); }
 
-protected:
-
-    virtual ~QueryContext() = default;
+private:
+    const detail::Query &query_;
+    bool empty_query_ = false;
+    friend class ::GlobalQueryExecution;
 };
 
 }
