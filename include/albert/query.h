@@ -55,12 +55,15 @@ signals:
     void activeChanged(bool active);
 
 private:
+    void setActive(bool active);
+
     UsageScoring usage_scoring_;
     std::atomic_bool valid_ = true;
     QueryHandler &handler_;
     QString trigger_;
     QString string_;
     QString synopsis_;
+    bool active_ = false;
     QueryResults fallbacks_;
     std::unique_ptr<QueryExecution> execution_;
 };

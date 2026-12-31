@@ -25,14 +25,21 @@ Query::Query(QString trigger,
     // `QueryExecution`s use `Query` which has to be valid throughout their entire lifetime.
     // Note: While creating `Private` `Query::d` is not yet assigned.
     execution_ = handler_.execution(*this);
+    active_ = execution_->isActive();
 
-    connect(execution_.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
+    connect(execution_.get(), &QueryExecution::activeChanged, this, [this](bool active) {
+        if (active)
+            setActive(true);
+        else
+            // Let the execution finish before observers can start another fetch.
+            QMetaObject::invokeMethod(this, [this] { setActive(false); }, Qt::QueuedConnection);
+    });
 }
 
 Query::~Query()
 {
     valid_ = false;
-    disconnect(execution_.get(), &QueryExecution::activeChanged, this, &Query::activeChanged);
+    disconnect(execution_.get(), nullptr, this, nullptr);
 }
 
 const albert::UsageScoring &Query::usageScoring() const { return usage_scoring_; }
@@ -43,14 +50,26 @@ QString Query::query() const { return string_; }
 
 QString Query::synopsis() const { return synopsis_; }
 
-bool Query::isActive() const { return execution_->isActive(); }
+bool Query::isActive() const { return active_; }
 
-bool Query::canFetchMore() const { return isValid() && execution_->canFetchMore(); }
+bool Query::canFetchMore() const
+{
+    return isValid() && !isActive() && execution_->canFetchMore();
+}
 
 void Query::fetchMore()
 {
-    if (isValid())
+    if (canFetchMore())
         execution_->fetchMore();
+}
+
+void Query::setActive(bool active)
+{
+    if (active_ == active)
+        return;
+
+    active_ = active;
+    emit activeChanged(active);
 }
 
 albert::QueryResults &Query::matches() { return execution_->results; }
